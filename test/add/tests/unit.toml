@@ -1,0 +1,72 @@
+# Simple TOML template for Solana smart contract testing framework
+# This file defines test configurations for unit and integration tests.
+# Unit tests run in a simulated environment (e.g., Solana Program Test).
+# Integration tests run against a local validator or specified cluster.
+
+[config]
+# Global configuration
+solana_version = "1.18.0"  # Target Solana runtime version
+default_cluster = "local"  # "local", "devnet", "testnet", or "mainnet" for integration tests
+
+[programs]
+# Define programs under test with deployment paths or IDs
+my_program = { path = "target/deploy/my_program.so", program_id = "MyProgram1111111111111111111111111111111" }
+
+[[test]]
+# Example unit test: Simulates program invocation in isolation
+name = "unit_initialize"
+type = "unit"  # Specifies unit test (simulated runtime)
+description = "Test program initialization"
+
+[[test.setup]]
+action = "create_account"
+account_name = "config_account"
+lamports = 1000000
+space = 200
+owner = "my_program"
+
+[[test.execute]]
+instruction = "initialize"
+accounts = ["config_account"]
+signers = ["payer"]
+data = "0x01"  # Hex-encoded instruction data
+
+[[test.assert]]
+account = "config_account"
+check = "lamports"
+op = "eq"
+value = 1000000
+
+[[test.assert]]
+account = "config_account"
+check = "data"
+op = "contains"
+value = "initialized"
+
+[[test]]
+# Example integration test: Deploys and interacts on a cluster
+name = "integration_transfer"
+type = "integration"  # Specifies integration test (real cluster interaction)
+description = "Test token transfer between accounts"
+cluster = "devnet"  # Overrides default_cluster if needed
+
+[[test.setup]]
+action = "deploy_program"
+program = "my_program"
+keypair = "deployer_key.json"
+
+[[test.setup]]
+action = "airdrop"
+account = "payer"
+lamports = 5000000
+
+[[test.execute]]
+transaction = [
+  { instruction = "transfer", accounts = ["source", "destination"], signers = ["payer"], data = "0x02,100000" }
+]
+
+[[test.assert]]
+account = "destination"
+check = "lamports"
+op = "gte"
+value = 100000
